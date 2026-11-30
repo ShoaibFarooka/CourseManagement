@@ -244,11 +244,13 @@ const GetAllUsers = async (req, res, next) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const search = req.query.search || "";
+    const filter = req.query.filter || "all";
 
     const result = await userService.getAllUsers(
       page,
       limit,
-      search
+      search,
+      filter
     );
 
     res.status(200).json(result);

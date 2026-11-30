@@ -11,7 +11,8 @@ const AdminFooter = () => {
         { name: "Questions", to: "/admin/questions" },
         { name: "Requests", to: "/admin/requests" },
         { name: "Payments", to: "/admin/payments" },
-        { name: "Users", to: "/admin/users" }
+        { name: "Users", to: "/admin/users" },
+        { name: "Emails", to: "/admin/emails" }
     ];
 
 

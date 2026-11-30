@@ -65,22 +65,44 @@ const splitIntoDays = (items, dayCount) => {
     return days;
 };
 
+// A day left with no questions (every one deleted by the admin) counts as done, so it
+// can never block the days after it.
+const isDayFullyAttempted = (day) =>
+    day.completedIds.length >= day.questions.length;
+
+// Score bands: 80%+ good, 70–79% average, below 70% poor.
+const getPerformance = (accuracy) => {
+    if (accuracy >= 80) return "good";
+    if (accuracy >= 70) return "average";
+    return "poor";
+};
+
 const buildDaySummary = (day, index, days) => {
     const total = day.questions.length;
     const completed = day.completedIds.length;
-    const isCompleted = total > 0 && completed >= total;
+    const correct = day.correctIds?.length || 0;
+    const isCompleted = isDayFullyAttempted(day);
+    const accuracy = completed === 0 ? 0 : Math.round((correct / completed) * 100);
     const previous = days[index - 1];
+
+    // A day unlocks once the previous day has ever been completed, so resetting a
+    // finished day does not re-lock the days after it.
     const isUnlocked =
         index === 0 ||
-        (previous.questions.length > 0 &&
-            previous.completedIds.length >= previous.questions.length);
+        isDayFullyAttempted(previous) ||
+        !!previous.completedAt;
 
     return {
         dayNumber: day.dayNumber,
         date: day.date,
         totalQuestions: total,
         completedQuestions: completed,
+        correctQuestions: correct,
         progress: total === 0 ? 0 : Math.round((completed / total) * 100),
+        accuracy,
+        // The running score once anything is attempted, so in-progress days are
+        // coloured too.
+        performance: completed > 0 ? getPerformance(accuracy) : null,
         isCompleted,
         isUnlocked,
     };
@@ -262,15 +284,50 @@ const getPlanDay = async (userId, courseId, partId, publisherId, dayNumber, lang
     return { plan, day: plan.days[index], summary: buildDaySummary(plan.days[index], index, plan.days) };
 };
 
+// Stamps completedAt the first time a day reaches 100%. Checked on the freshly saved
+// document, so two saves landing at once can't both miss it.
+const stampCompletedIfDone = async (planId, freshPlan, dayNumber) => {
+    const day = freshPlan?.days.find(d => d.dayNumber === dayNumber);
+    if (!day || day.completedAt || !isDayFullyAttempted(day)) return;
+
+    await StudyPlan.updateOne(
+        { _id: planId, days: { $elemMatch: { dayNumber, completedAt: null } } },
+        { $set: { "days.$.completedAt": new Date() } }
+    );
+};
+
 // Questions for one day. Returns the ones still to do, so re-opening a day resumes it;
 // a completed day returns all of its questions for review.
 const getDayQuestions = async (userId, courseId, partId, publisherId, dayNumber, language = "eng") => {
-    const { day, summary } = await getPlanDay(userId, courseId, partId, publisherId, dayNumber, language);
+    let { plan, day, summary } = await getPlanDay(userId, courseId, partId, publisherId, dayNumber, language);
 
     if (!summary.isUnlocked) {
         const error = new Error(`Complete Day ${summary.dayNumber - 1} to unlock this day.`);
         error.code = 403;
         throw error;
+    }
+
+    // Questions the admin deleted after the plan was made would leave the day stuck
+    // below 100% forever (locking every later day), so drop them from the day.
+    const existing = await Question.find({ _id: { $in: day.questions } }, { _id: 1 }).lean();
+    if (existing.length < day.questions.length) {
+        const existingIds = new Set(existing.map(q => q._id.toString()));
+        const missing = day.questions.filter(id => !existingIds.has(id.toString()));
+
+        const fresh = await StudyPlan.findOneAndUpdate(
+            { _id: plan._id, "days.dayNumber": day.dayNumber },
+            {
+                $pull: {
+                    "days.$.questions": { $in: missing },
+                    "days.$.completedIds": { $in: missing },
+                    "days.$.correctIds": { $in: missing },
+                },
+            },
+            { new: true }
+        ).lean();
+        await stampCompletedIfDone(plan._id, fresh, day.dayNumber);
+
+        ({ plan, day, summary } = await getPlanDay(userId, courseId, partId, publisherId, dayNumber, language));
     }
 
     const completed = new Set(day.completedIds.map(id => id.toString()));
@@ -287,7 +344,9 @@ const getDayQuestions = async (userId, courseId, partId, publisherId, dayNumber,
     return { questions: ordered, day: summary };
 };
 
-const recordDayProgress = async (userId, courseId, partId, publisherId, dayNumber, questionIds, language = "eng") => {
+const recordDayProgress = async (
+    userId, courseId, partId, publisherId, dayNumber, questionIds, correctIds = [], language = "eng"
+) => {
     const { plan, day, summary } = await getPlanDay(userId, courseId, partId, publisherId, dayNumber, language);
 
     if (!summary.isUnlocked) {
@@ -298,16 +357,57 @@ const recordDayProgress = async (userId, courseId, partId, publisherId, dayNumbe
 
     // Only questions that belong to this day count towards it.
     const dayQuestionIds = new Set(day.questions.map(id => id.toString()));
-    const validIds = [...new Set(questionIds.map(String))]
-        .filter(id => dayQuestionIds.has(id))
-        .map(id => new mongoose.Types.ObjectId(id));
+    const validIds = [...new Set(questionIds.map(String))].filter(id => dayQuestionIds.has(id));
+
+    // Only a question's first attempt since the last reset is scored, so reviewing a
+    // completed day can't raise its score.
+    const alreadyCompleted = new Set(day.completedIds.map(id => id.toString()));
+    const correctSet = new Set((Array.isArray(correctIds) ? correctIds : []).map(String));
+    const newCorrectIds = validIds.filter(id => !alreadyCompleted.has(id) && correctSet.has(id));
+
+    const toObjectIds = (ids) => ids.map(id => new mongoose.Types.ObjectId(id));
 
     if (validIds.length) {
-        await StudyPlan.updateOne(
+        const fresh = await StudyPlan.findOneAndUpdate(
             { _id: plan._id, "days.dayNumber": day.dayNumber },
-            { $addToSet: { "days.$.completedIds": { $each: validIds } } }
-        );
+            {
+                $addToSet: {
+                    "days.$.completedIds": { $each: toObjectIds(validIds) },
+                    "days.$.correctIds": { $each: toObjectIds(newCorrectIds) },
+                },
+            },
+            { new: true }
+        ).lean();
+
+        await stampCompletedIfDone(plan._id, fresh, day.dayNumber);
     }
+
+    return getPlan(userId, courseId, partId, publisherId, language);
+};
+
+// Clears one day's progress so it can be attempted again from the start. The rest of
+// the plan is untouched, and days after it stay unlocked if it was completed before.
+const resetDay = async (userId, courseId, partId, publisherId, dayNumber, language = "eng") => {
+    const { plan, day, summary } = await getPlanDay(userId, courseId, partId, publisherId, dayNumber, language);
+
+    if (!summary.isUnlocked) {
+        const error = new Error("This day is still locked.");
+        error.code = 403;
+        throw error;
+    }
+
+    const update = { "days.$.completedIds": [], "days.$.correctIds": [] };
+
+    // A day finished before completedAt existed has no stamp yet; stamp it now so
+    // clearing it doesn't re-lock the days after it.
+    if (!day.completedAt && isDayFullyAttempted(day)) {
+        update["days.$.completedAt"] = new Date();
+    }
+
+    await StudyPlan.updateOne(
+        { _id: plan._id, "days.dayNumber": day.dayNumber },
+        { $set: update }
+    );
 
     return getPlan(userId, courseId, partId, publisherId, language);
 };
@@ -330,5 +430,6 @@ module.exports = {
     createPlan,
     getDayQuestions,
     recordDayProgress,
+    resetDay,
     resetPlan,
 };

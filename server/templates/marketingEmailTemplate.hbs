@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{data.subject}}</title>
+</head>
+
+<body style="font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px 0;">
+    <div
+        style="max-width: 600px; margin: 0 auto; background: #ffffff; padding: 24px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
+        {{#if data.logoUrl}}
+        <div style="text-align: center; margin-bottom: 20px;">
+            <img src="{{data.logoUrl}}" alt="Logo" style="max-width: 150px; height: auto;">
+        </div>
+        {{/if}}
+        <div style="margin-bottom: 20px;">
+            {{#if data.heading}}
+            <h1 style="font-size: 22px; margin: 0 0 16px; color: #333333;">{{data.heading}}</h1>
+            {{/if}}
+            {{#each data.paragraphs}}
+            <p style="font-size: 16px; line-height: 1.6; color: #555555; margin: 0 0 14px;">
+                {{#each this}}{{this}}{{#unless @last}}<br>{{/unless}}{{/each}}
+            </p>
+            {{/each}}
+            {{#if data.ctaUrl}}
+            <div style="text-align: center; margin: 24px 0 8px;">
+                <a href="{{data.ctaUrl}}"
+                    style="display: inline-block; padding: 12px 24px; font-size: 16px; color: #ffffff; background-color: #218C95; text-decoration: none; border-radius: 6px;">{{data.ctaText}}</a>
+            </div>
+            {{/if}}
+        </div>
+        <div style="text-align: center; font-size: 12px; color: #999999; border-top: 1px solid #eeeeee; padding-top: 14px;">
+            <p style="margin: 0 0 6px;">You are receiving this email because you created an account with us.</p>
+            <p style="margin: 0;">&copy; {{currentYear}} All rights reserved.</p>
+        </div>
+    </div>
+</body>
+
+</html>

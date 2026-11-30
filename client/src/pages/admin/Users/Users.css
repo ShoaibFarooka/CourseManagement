@@ -1,3 +1,33 @@
 .users-page {
     padding: 50px 30px 50px 30px;
 }
+
+/* All/Demo filter on top, search underneath */
+.users-page .users-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.users-page .users-toolbar .users-filter {
+    width: 130px;
+}
+
+/* The search input takes the global admin input style (index.css), same as the
+   Payments page: max 400px wide. */
+.users-page .users-toolbar .search-container {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+@media only screen and (max-width: 576px) {
+    .users-page {
+        padding: 30px 15px;
+    }
+
+    .users-page .users-toolbar {
+        gap: 12px;
+    }
+}

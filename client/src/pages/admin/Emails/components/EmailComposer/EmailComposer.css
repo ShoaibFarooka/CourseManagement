@@ -1,0 +1,106 @@
+/* The modal itself has no padding, so the content provides it. clear: both starts the
+   content below the modal's floated close button. */
+.email-composer {
+    clear: both;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 8px 36px 32px;
+    color: var(--text-main);
+}
+
+.email-composer .composer-title {
+    margin: 4px 0 0;
+    text-align: center;
+}
+
+.email-composer .composer-recipients {
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+.email-composer .composer-note {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background-color: var(--bg-surface);
+    font-size: 0.85rem;
+}
+
+.email-composer .composer-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.email-composer .composer-field label {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.email-composer .composer-field input,
+.email-composer .composer-field textarea,
+.email-composer .composer-field .global-select {
+    max-width: 100%;
+}
+
+.email-composer .composer-field textarea {
+    min-height: 160px;
+    font-family: inherit;
+    line-height: 1.5;
+}
+
+.email-composer .composer-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.email-composer .composer-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.email-composer .composer-actions .manage-btn.secondary {
+    background-color: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+.email-composer .composer-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.email-composer .composer-preview .preview-subject {
+    font-size: 0.9rem;
+}
+
+.email-composer .composer-preview iframe {
+    width: 100%;
+    height: 520px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f4f4f4;
+}
+
+@media only screen and (max-width: 576px) {
+    .email-composer {
+        padding: 8px 16px 24px;
+    }
+
+    .email-composer .composer-actions {
+        justify-content: stretch;
+    }
+
+    .email-composer .composer-actions .manage-btn {
+        flex: 1 1 auto;
+    }
+
+    .email-composer .composer-preview iframe {
+        height: 420px;
+    }
+}

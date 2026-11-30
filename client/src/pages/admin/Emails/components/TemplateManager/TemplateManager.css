@@ -1,0 +1,111 @@
+/* Same spacing as the Send Email modal: the modal has no padding of its own, and
+   clear: both starts the content below its floated close button. */
+.template-manager {
+    clear: both;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 8px 36px 32px;
+    color: var(--text-main);
+}
+
+.template-manager .manager-title {
+    margin: 4px 0 0;
+    text-align: center;
+}
+
+.template-manager .manager-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.template-manager .manager-picker .global-select {
+    flex: 1;
+    max-width: none;
+}
+
+.template-manager .manager-note {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background-color: var(--bg-surface);
+    font-size: 0.85rem;
+}
+
+.template-manager .manager-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+}
+
+.template-manager .manager-field label {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.template-manager .manager-field input,
+.template-manager .manager-field textarea,
+.template-manager .manager-field .global-select {
+    max-width: 100%;
+}
+
+.template-manager .manager-field textarea {
+    min-height: 160px;
+    font-family: inherit;
+    line-height: 1.5;
+}
+
+.template-manager .manager-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.template-manager .manager-row {
+    display: flex;
+    gap: 16px;
+}
+
+.template-manager .manager-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.template-manager .manage-btn.secondary {
+    background-color: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+.template-manager .manage-btn.danger {
+    background-color: transparent;
+    color: #d32f2f;
+    border: 1px solid #d32f2f;
+    box-shadow: none;
+    margin-right: auto;
+}
+
+@media only screen and (max-width: 576px) {
+    .template-manager {
+        padding: 8px 16px 24px;
+    }
+
+    .template-manager .manager-picker,
+    .template-manager .manager-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .template-manager .manager-actions .manage-btn {
+        flex: 1 1 auto;
+    }
+
+    .template-manager .manage-btn.danger {
+        margin-right: 0;
+    }
+}

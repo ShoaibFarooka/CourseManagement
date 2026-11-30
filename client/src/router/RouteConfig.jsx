@@ -24,6 +24,7 @@ import Quiz from "../pages/User/Quiz/Quiz";
 import ProgressReport from "../pages/User/ProgressReport/ProgressReport";
 import Payment from '../pages/admin/Payment/Payment';
 import Users from '../pages/admin/Users/Users';
+import Emails from '../pages/admin/Emails/Emails';
 import Guide from "../pages/common/Guide/Guide";
 import { Navigate } from "react-router-dom";
 
@@ -34,6 +35,7 @@ const routes = [
     { path: "/admin/requests", element: <Requests />, protected: true, authRedirect: false, showHeader: true, showFooter: true },
     { path: "/admin/payments", element: <Payment />, protected: true, authRedirect: false, showHeader: true, showFooter: true },
     { path: "/admin/users", element: <Users />, protected: true, authRedirect: false, showHeader: true, showFooter: true },
+    { path: "/admin/emails", element: <Emails />, protected: true, authRedirect: false, showHeader: true, showFooter: true },
 
     //User
     { path: "/forgot-password", element: <ForgetPassword />, protected: false, authRedirect: true, showHeader: true, showFooter: true },

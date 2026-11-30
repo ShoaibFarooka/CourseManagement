@@ -316,11 +316,17 @@ const Quiz = () => {
             await plannerService.recordDayProgress({
                 ...plannerSelection,
                 dayNumber: plannerDay,
-                questionIds: batch,
+                questionIds: batch.map(item => item.id),
+                correctIds: batch.filter(item => item.correct).map(item => item.id),
                 language,
             });
         } catch (err) {
-            plannerPendingRef.current = [...batch, ...plannerPendingRef.current];
+            // Retry only network/server errors. A 4xx (plan reset or deleted meanwhile,
+            // day locked, subscription ended) will never succeed, so don't loop on it.
+            const status = err?.response?.status;
+            if (!status || status >= 500) {
+                plannerPendingRef.current = [...batch, ...plannerPendingRef.current];
+            }
             console.error("Planner progress sync failed:", err);
         }
     };
@@ -380,6 +386,28 @@ const Quiz = () => {
         return false;
     };
 
+    // Planner day score: a question counts as correct only if every part of it was
+    // answered correctly on the first try (essay parts: self-rating of 3 or more,
+    // the same rule getIsCorrect uses).
+    const isQuestionCorrect = (question) => {
+        const first = (key) => firstAnswers[key] ?? answers[key];
+
+        if (question.type === "mcq") {
+            return first(`mcq:${question._id}`) === question.correctOption;
+        }
+        if (question.type === "rapid") {
+            return (question.subquestions || []).every((sub, i) =>
+                first(`rapid:${question._id}:${i}`) === sub.correctOption
+            );
+        }
+        if (question.type === "essay") {
+            return (question.subquestions || []).every((_, i) =>
+                parseInt(first(`essay:${question._id}:${i}:rating`)) >= 3
+            );
+        }
+        return false;
+    };
+
     // Planner: queue each question once it is fully attempted (every subquestion of a
     // rapid/essay question), which is what counts towards completing the day.
     useEffect(() => {
@@ -390,7 +418,7 @@ const Quiz = () => {
             if (!isQuestionAnswered(q)) return;
 
             plannerReportedRef.current.add(q._id);
-            plannerPendingRef.current.push(q._id);
+            plannerPendingRef.current.push({ id: q._id, correct: isQuestionCorrect(q) });
         });
     }, [answers, questions]);
 

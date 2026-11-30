@@ -82,6 +82,7 @@ router.get(
   "/fetch-all-users",
   authMiddleware.authenticateRequest,
   authMiddleware.verifyRole(["admin"]),
+  validationMiddleware.validateQuery(userSchemas.getAllUsersQuerySchema),
   controller.GetAllUsers
 );
 

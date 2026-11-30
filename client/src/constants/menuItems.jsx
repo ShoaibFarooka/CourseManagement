@@ -4,7 +4,8 @@ export const menuItems = {
         { path: '/admin/questions' },
         { path: '/admin/requests' },
         { path: '/admin/payments' },
-        { path: '/admin/users' }
+        { path: '/admin/users' },
+        { path: '/admin/emails' }
     ],
     user: [
         { path: '/' },

@@ -56,6 +56,16 @@ router.post(
 );
 
 router.post(
+    "/reset-day",
+    authMiddleware.authenticateRequest,
+    validationMiddleware.validateBody(plannerSchemas.planDaySchema),
+    authMiddleware.verifyPayment,
+    authMiddleware.requirePayment,
+    authMiddleware.verifyDevice("strict"),
+    controller.ResetDay
+);
+
+router.post(
     "/reset-plan",
     authMiddleware.authenticateRequest,
     validationMiddleware.validateBody(plannerSchemas.planSelectionSchema),
