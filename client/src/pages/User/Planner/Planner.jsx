@@ -175,6 +175,22 @@ const Planner = () => {
         }
     };
 
+    const handleResetDay = async (day) => {
+        try {
+            dispatch(ShowLoading());
+            const res = await plannerService.resetDay({
+                ...selection,
+                dayNumber: day.dayNumber,
+            });
+            setPlan(res.plan);
+            message.success(res.message || `Day ${day.dayNumber} has been reset.`);
+        } catch (error) {
+            message.error(error?.response?.data?.error || error?.response?.data?.message || "Failed to reset this day");
+        } finally {
+            dispatch(HideLoading());
+        }
+    };
+
     const handleChangeSelection = () => {
         setPlan(null);
         setStep("select");
@@ -204,6 +220,7 @@ const Planner = () => {
                 publisherName={selectedPublisher?.name}
                 periodLabel={PERIODS.find(p => p.value === plan.duration)?.label}
                 onStartDay={handleStartDay}
+                onResetDay={handleResetDay}
                 onResetPlan={handleResetPlan}
                 onChangeSelection={handleChangeSelection}
             />

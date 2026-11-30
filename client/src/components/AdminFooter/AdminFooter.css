@@ -109,6 +109,33 @@
     }
 }
 
+/* Five links don't fit one row on small screens: wrap them three per row, with the
+   last two centred underneath. */
+@media only screen and (max-width:768px) {
+    .admin-footer .container {
+        padding: 20px 16px;
+    }
+
+    .admin-footer .container .footer-links {
+        flex-wrap: wrap;
+        column-gap: 0;
+        row-gap: 14px;
+        width: 100%;
+        max-width: 420px;
+        padding-left: 0;
+    }
+
+    .admin-footer .container .footer-links .footer-link {
+        flex: 0 0 33.333%;
+        text-align: center;
+    }
+
+    /* Space between the wrapped links and the social icons */
+    .admin-footer .container-1 {
+        margin-top: 24px;
+    }
+}
+
 
 
 

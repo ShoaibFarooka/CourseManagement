@@ -43,6 +43,14 @@ const plannerService = {
             throw error;
         }
     },
+    resetDay: async (payload) => {
+        try {
+            const response = await axiosInstance.post(`${BASE_URL}/reset-day`, payload);
+            return response.data;
+        } catch (error) {
+            throw error;
+        }
+    },
     resetPlan: async (payload) => {
         try {
             const response = await axiosInstance.post(`${BASE_URL}/reset-plan`, payload);

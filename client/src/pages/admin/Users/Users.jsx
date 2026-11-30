@@ -16,6 +16,7 @@ const Users = () => {
     const [searchInput, setSearchInput] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const [filter, setFilter] = useState("all");
 
     const PAGE_LIMIT = 5;
 
@@ -27,9 +28,9 @@ const Users = () => {
             const res = await userService.getAllUsers(
                 page,
                 PAGE_LIMIT,
-                search
+                search,
+                filter
             );
-            console.log("Fetched users:", res);
 
             setUsers(res.users || []);
             setCurrentPage(res.currentPage || 1);
@@ -46,7 +47,7 @@ const Users = () => {
 
     useEffect(() => {
         fetchUsers(currentPage);
-    }, [currentPage, search]);
+    }, [currentPage, search, filter]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -56,6 +57,12 @@ const Users = () => {
 
         return () => clearTimeout(timer);
     }, [searchInput]);
+
+    // A new filter starts from the first page; the server pages the filtered list.
+    const handleFilterChange = (e) => {
+        setFilter(e.target.value);
+        setCurrentPage(1);
+    };
 
     const handleClickEdit = (user) => {
         setSelectedUser(user);
@@ -70,15 +77,28 @@ const Users = () => {
     return (
         <div className="users-page">
 
-            <div className="search-container">
-                <input
-                    type="text"
-                    placeholder="Search by name or email"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    className=".input"
-                />
+            <div className="users-toolbar">
+                <div className="users-filter">
+                    <select
+                        className="global-select"
+                        value={filter}
+                        onChange={handleFilterChange}
+                    >
+                        <option value="all">All</option>
+                        <option value="demo">Demo</option>
+                    </select>
+                </div>
+
+                <div className="search-container">
+                    <input
+                        type="text"
+                        placeholder="Search by name or email"
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                    />
+                </div>
             </div>
+
             <UsersTable
                 users={users}
                 onEdit={handleClickEdit}

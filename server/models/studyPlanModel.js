@@ -21,6 +21,18 @@ const planDaySchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: "question",
         }],
+        // The completed questions answered correctly on their first attempt since the
+        // day was last reset. Drives the day's score colour.
+        correctIds: [{
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "question",
+        }],
+        // When the day first reached 100%. Kept when the day is reset, so the days
+        // after it stay unlocked.
+        completedAt: {
+            type: Date,
+            default: null,
+        },
     },
     { _id: false }
 );

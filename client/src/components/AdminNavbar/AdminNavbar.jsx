@@ -24,7 +24,8 @@ const AdminNavbar = () => {
         { name: "Questions", to: "/admin/questions" },
         { name: "Requests", to: "/admin/requests" },
         { name: "Payment", to: "/admin/payments" },
-        { name: "Users", to: "/admin/users" }
+        { name: "Users", to: "/admin/users" },
+        { name: "Emails", to: "/admin/emails" }
     ];
 
     const handleLogout = async () => {

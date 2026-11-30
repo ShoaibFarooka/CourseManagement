@@ -33,6 +33,11 @@ const recordDayProgressSchema = yup.object().shape({
         .of(yup.string().matches(/^[a-f\d]{24}$/i, "Invalid questionId"))
         .min(1, "questionIds must contain at least one item")
         .required("questionIds is required"),
+    // Subset of questionIds answered correctly.
+    correctIds: yup
+        .array()
+        .of(yup.string().matches(/^[a-f\d]{24}$/i, "Invalid questionId"))
+        .optional(),
 });
 
 module.exports = {

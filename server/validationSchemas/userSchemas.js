@@ -65,7 +65,16 @@ const updateUserSchema = yup.object().shape({
   language: yup.string().trim().optional(),
 });
 
+// Admin Users list: paging, search and the All/Demo filter (query string values).
+const getAllUsersQuerySchema = yup.object().shape({
+  page: yup.number().typeError("page must be a number").integer().min(1).optional(),
+  limit: yup.number().typeError("limit must be a number").integer().min(1).max(100).optional(),
+  search: yup.string().max(100, "search is too long").optional(),
+  filter: yup.string().oneOf(["all", "demo"], "filter must be all or demo").optional(),
+});
+
 module.exports = {
+  getAllUsersQuerySchema,
   loginSchema,
   googleLoginSchema,
   registerSchema,

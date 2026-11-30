@@ -67,7 +67,7 @@ const GetDayQuestions = async (req, res, next) => {
 
 const RecordDayProgress = async (req, res, next) => {
     try {
-        const { courseId, partId, publisherId, dayNumber, questionIds, language } = req.body;
+        const { courseId, partId, publisherId, dayNumber, questionIds, correctIds, language } = req.body;
 
         const plan = await plannerService.recordDayProgress(
             req.user.id,
@@ -76,10 +76,30 @@ const RecordDayProgress = async (req, res, next) => {
             publisherId,
             dayNumber,
             questionIds,
+            correctIds,
             language
         );
 
         res.status(200).json({ plan });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const ResetDay = async (req, res, next) => {
+    try {
+        const { courseId, partId, publisherId, dayNumber, language } = req.body;
+
+        const plan = await plannerService.resetDay(
+            req.user.id,
+            courseId,
+            partId,
+            publisherId,
+            dayNumber,
+            language
+        );
+
+        res.status(200).json({ message: `Day ${dayNumber} has been reset`, plan });
     } catch (error) {
         next(error);
     }
@@ -103,5 +123,6 @@ module.exports = {
     CreatePlan,
     GetDayQuestions,
     RecordDayProgress,
+    ResetDay,
     ResetPlan,
 };

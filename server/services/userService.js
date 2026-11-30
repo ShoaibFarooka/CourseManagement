@@ -374,182 +374,221 @@ const updateProfileImage = async (userId, imagePath) => {
 };
 
 
+const USER_FILTERS = ["all", "demo"];
+const MAX_USERS_PAGE_SIZE = 100;
+
+// Search text is matched literally, so characters like "(" or "+" can't break the regex.
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const getAllUsers = async (
   page = 1,
   limit = 10,
-  search = ""
+  search = "",
+  filter = "all"
 ) => {
 
-  page = Number(page);
-  limit = Number(limit);
+  // Clamp paging input: page 0, negative or non-numeric values would otherwise make
+  // $skip/$limit throw.
+  page = Math.max(1, parseInt(page, 10) || 1);
+  limit = Math.min(MAX_USERS_PAGE_SIZE, Math.max(1, parseInt(limit, 10) || 10));
+  filter = USER_FILTERS.includes(filter) ? filter : "all";
 
   // Admin accounts are not managed from the Users page, so never return them.
   const matchStage = { role: { $ne: "admin" } };
 
-  if (search.trim()) {
+  const searchText = typeof search === "string" ? search.trim() : "";
+  if (searchText) {
+    const pattern = escapeRegex(searchText);
     matchStage.$or = [
-      {
-        name: {
-          $regex: search,
-          $options: "i"
-        }
-      },
-      {
-        email: {
-          $regex: search,
-          $options: "i"
-        }
-      }
+      { name: { $regex: pattern, $options: "i" } },
+      { email: { $regex: pattern, $options: "i" } }
     ];
   }
-  const users = await User.aggregate([
 
-    {
-      $match: matchStage
-    },
-    // Lookup payments
-    {
-      $lookup: {
-        from: "payments",
-        localField: "_id",
-        foreignField: "user",
-        as: "payments",
-      },
-    },
-    // Lookup allowed devices
-    {
-      $lookup: {
-        from: "user_allowed_devices",
-        localField: "_id",
-        foreignField: "user",
-        as: "allowedDevicesData",
-      },
-    },
-    // Unwind allowedDevicesData (if exists)
-    {
-      $addFields: {
-        allowedDevices: {
-          $cond: {
-            if: { $gt: [{ $size: "$allowedDevicesData" }, 0] },
-            then: { $arrayElemAt: ["$allowedDevicesData.allowedDevices", 0] },
-            else: [],
-          },
+  const filterStages = [{ $match: matchStage }];
+
+  // Demo users: accounts with no payment record at all (the same rule the admin
+  // table uses to show the "Demo" badge).
+  if (filter === "demo") {
+    filterStages.push(
+      {
+        $lookup: {
+          from: "payments",
+          let: { userId: "$_id" },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$user", "$$userId"] } } },
+            { $limit: 1 },
+            { $project: { _id: 1 } }
+          ],
+          as: "anyPayment",
         },
       },
-    },
-    // Remove temp field
-    { $project: { allowedDevicesData: 0 } },
-    // Lookup course and resolve part name for each payment
+      { $match: { anyPayment: { $size: 0 } } },
+      { $project: { anyPayment: 0 } }
+    );
+  }
+
+  // One query returns the total for the filter and the requested page. Sorting by
+  // _id keeps pages stable (no user repeated or skipped between pages), and the
+  // heavy lookups below only run for the users on this page.
+  const [result] = await User.aggregate([
+    ...filterStages,
     {
-      $lookup: {
-        from: "courses",
-        localField: "payments.course",
-        foreignField: "_id",
-        as: "coursesData",
-      },
-    },
-    {
-      $addFields: {
-        payments: {
-          $map: {
-            input: "$payments",
-            as: "p",
-            in: {
-              _id: "$$p._id",
-              amount: "$$p.amount",
-              startDate: "$$p.startDate",
-              expiryDate: "$$p.expiryDate",
-              comment: "$$p.comment",
-              isCancelled: "$$p.isCancelled",
-              cancelledAt: "$$p.cancelledAt",
-              course: {
-                $let: {
-                  vars: {
-                    courseObj: {
-                      $arrayElemAt: [
-                        {
-                          $filter: {
-                            input: "$coursesData",
-                            as: "c",
-                            cond: { $eq: ["$$c._id", "$$p.course"] },
-                          },
-                        },
-                        0,
-                      ],
-                    },
-                  },
-                  in: { _id: "$$courseObj._id", name: "$$courseObj.name" },
-                },
+      $facet: {
+        total: [{ $count: "count" }],
+        users: [
+          { $sort: { _id: 1 } },
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+            // Lookup payments
+            {
+              $lookup: {
+                from: "payments",
+                localField: "_id",
+                foreignField: "user",
+                as: "payments",
               },
-              part: {
-                $let: {
-                  vars: {
-                    partObj: {
-                      $arrayElemAt: [
-                        {
-                          $filter: {
-                            input: {
-                              $let: {
-                                vars: {
-                                  courseObj: {
-                                    $arrayElemAt: [
-                                      {
-                                        $filter: {
-                                          input: "$coursesData",
-                                          as: "c",
-                                          cond: { $eq: ["$$c._id", "$$p.course"] },
-                                        },
-                                      },
-                                      0,
-                                    ],
-                                  },
-                                },
-                                in: "$$courseObj.parts",
-                              },
-                            },
-                            as: "part",
-                            cond: { $eq: ["$$part._id", "$$p.part"] },
-                          },
-                        },
-                        0,
-                      ],
-                    },
+            },
+            // Lookup allowed devices
+            {
+              $lookup: {
+                from: "user_allowed_devices",
+                localField: "_id",
+                foreignField: "user",
+                as: "allowedDevicesData",
+              },
+            },
+            // Unwind allowedDevicesData (if exists)
+            {
+              $addFields: {
+                allowedDevices: {
+                  $cond: {
+                    if: { $gt: [{ $size: "$allowedDevicesData" }, 0] },
+                    then: { $arrayElemAt: ["$allowedDevicesData.allowedDevices", 0] },
+                    else: [],
                   },
-                  in: { _id: "$$partObj._id", name: { $ifNull: ["$$partObj.name", "Unknown Part"] } },
                 },
               },
             },
-          },
-        },
+            // Remove temp field
+            { $project: { allowedDevicesData: 0 } },
+            // Lookup course and resolve part name for each payment
+            {
+              $lookup: {
+                from: "courses",
+                localField: "payments.course",
+                foreignField: "_id",
+                as: "coursesData",
+              },
+            },
+            {
+              $addFields: {
+                payments: {
+                  $map: {
+                    input: "$payments",
+                    as: "p",
+                    in: {
+                      _id: "$$p._id",
+                      amount: "$$p.amount",
+                      startDate: "$$p.startDate",
+                      expiryDate: "$$p.expiryDate",
+                      comment: "$$p.comment",
+                      isCancelled: "$$p.isCancelled",
+                      cancelledAt: "$$p.cancelledAt",
+                      course: {
+                        $let: {
+                          vars: {
+                            courseObj: {
+                              $arrayElemAt: [
+                                {
+                                  $filter: {
+                                    input: "$coursesData",
+                                    as: "c",
+                                    cond: { $eq: ["$$c._id", "$$p.course"] },
+                                  },
+                                },
+                                0,
+                              ],
+                            },
+                          },
+                          in: { _id: "$$courseObj._id", name: "$$courseObj.name" },
+                        },
+                      },
+                      part: {
+                        $let: {
+                          vars: {
+                            partObj: {
+                              $arrayElemAt: [
+                                {
+                                  $filter: {
+                                    input: {
+                                      $let: {
+                                        vars: {
+                                          courseObj: {
+                                            $arrayElemAt: [
+                                              {
+                                                $filter: {
+                                                  input: "$coursesData",
+                                                  as: "c",
+                                                  cond: { $eq: ["$$c._id", "$$p.course"] },
+                                                },
+                                              },
+                                              0,
+                                            ],
+                                          },
+                                        },
+                                        in: "$$courseObj.parts",
+                                      },
+                                    },
+                                    as: "part",
+                                    cond: { $eq: ["$$part._id", "$$p.part"] },
+                                  },
+                                },
+                                0,
+                              ],
+                            },
+                          },
+                          in: { _id: "$$partObj._id", name: { $ifNull: ["$$partObj.name", "Unknown Part"] } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            // Final projection
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                country: 1,
+                isBlocked: 1,
+                payments: 1,
+                allowedDevices: 1,
+                deviceVerificationBypass: 1,
+              },
+            },
+        ],
       },
     },
-    // Final projection
-    {
-      $project: {
-        name: 1,
-        email: 1,
-        country: 1,
-        isBlocked: 1,
-        payments: 1,
-        allowedDevices: 1,
-        deviceVerificationBypass: 1,
-      },
-    },
-    {
-      $skip: (page - 1) * limit
-    },
-    {
-      $limit: limit
-    }
   ]);
 
-  const totalCount = await User.countDocuments(matchStage);
+  const users = result?.users || [];
+  const totalCount = result?.total[0]?.count || 0;
+  const totalPages = Math.ceil(totalCount / limit);
+
+  // Asked for a page past the end (e.g. users left the Demo filter by purchasing
+  // while the admin was on the last page): serve the last page instead of nothing.
+  if (!users.length && totalPages > 0 && page > totalPages) {
+    return getAllUsers(totalPages, limit, search, filter);
+  }
 
   return {
     users,
     currentPage: page,
-    totalPages: Math.ceil(totalCount / limit),
-    totalCount
+    totalPages,
+    totalCount,
+    filter
   };
 };
 

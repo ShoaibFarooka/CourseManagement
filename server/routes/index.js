@@ -7,6 +7,7 @@ const deviceRequestRoute = require('./deviceRequestRoute');
 const paymentRequestRoute = require('./paymentRequestRoute');
 const progressRoute = require("./progressRoute");
 const plannerRoute = require("./plannerRoute");
+const emailCampaignRoute = require("./emailCampaignRoute");
 
 // Set up routes
 router.use('/user', userRoute);
@@ -16,4 +17,5 @@ router.use('/device-request', deviceRequestRoute);
 router.use('/payment-request', paymentRequestRoute);
 router.use('/progress', progressRoute);
 router.use('/planner', plannerRoute);
+router.use('/email-campaign', emailCampaignRoute);
 module.exports = router;

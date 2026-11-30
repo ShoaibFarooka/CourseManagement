@@ -14,6 +14,7 @@ const apiRateLimiter = require('./middleware/rateLimiterMiddleware');
 const trimMiddleware = require('./middleware/trimMiddleware');
 const errorHandlerMiddleware = require('./middleware/errorHandlerMiddleware');
 const logger = require('./utils/logger');
+const emailQueueService = require('./services/emailQueueService');
 
 //Express Server Setup
 const app = express();
@@ -62,7 +63,8 @@ app.use(morgan('short'));
 
 
 const DB = process.env.DB_URI;
-connectDB(DB);
+// Once connected, finish any admin emails left in the queue (e.g. after a restart).
+connectDB(DB).then(() => emailQueueService.resumeQueue());
 
 //Server status endpoint
 app.get('/', (req, res) => {

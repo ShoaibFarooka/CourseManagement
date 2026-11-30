@@ -84,6 +84,23 @@
     display: none;
 }
 
+/* Six links: tighten spacing on narrower desktops so they fit next to the logo and
+   logout (below 836px the hamburger menu takes over). */
+@media only screen and (min-width: 836px) and (max-width: 1150px) {
+    .admin-navbar .container,
+    .admin-navbar .container .left {
+        gap: 24px;
+    }
+
+    .admin-navbar .container .nav-list {
+        gap: 18px;
+    }
+
+    .admin-navbar .container .nav-list .nav-link {
+        font-size: 1rem;
+    }
+}
+
 @media only screen and (max-width: 835px) {
 
     .admin-navbar .container .left .logo .image-1 {

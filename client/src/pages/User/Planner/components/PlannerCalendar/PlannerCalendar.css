@@ -196,17 +196,104 @@
     border: 2px solid #218C95;
 }
 
+/* Fully attempted days take their score colour (same palette as Unit Exams):
+   80%+ green, 70–79% yellow, below 70% red. */
+.planner-container .planner-day.perf-good {
+    --perf-color: #19a974;
+    --perf-bg: #4DC4CE2B;
+}
+
+.planner-container .planner-day.perf-average {
+    --perf-color: #f4a300;
+    --perf-bg: #FFFAF2;
+}
+
+.planner-container .planner-day.perf-poor {
+    --perf-color: #d32f2f;
+    --perf-bg: #FFF3F3;
+}
+
 .planner-container .planner-day.completed {
-    background: #4DC4CE2B;
-    border-color: #19a974;
+    background: var(--perf-bg, var(--table-values-bg));
+    border-color: var(--perf-color, #19a974);
 }
 
 .planner-container .planner-day.completed .day-icon {
+    color: var(--perf-color, #19a974);
+}
+
+/* Score colour on day progress fills (calendar tiles and the current-day card).
+   The Overall Progress fill never gets one of these, so it keeps its teal. */
+.planner-container .planner-progress-fill.score-good {
+    background: #19a974;
+}
+
+.planner-container .planner-progress-fill.score-average {
+    background: #FAC053;
+}
+
+.planner-container .planner-progress-fill.score-poor {
+    background: #FA5353;
+}
+
+/* Current-day card: Progress and Score side by side */
+.planner-container .summary-card .focus-stats {
+    display: flex;
+    gap: 36px;
+}
+
+.planner-container .summary-card .focus-stat .stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.7;
+}
+
+.planner-container .summary-card .score-value.score-good {
     color: #19a974;
 }
 
-.planner-container .planner-day.completed .planner-progress-fill {
-    background: #19a974;
+.planner-container .summary-card .score-value.score-average {
+    color: #f4a300;
+}
+
+.planner-container .summary-card .score-value.score-poor {
+    color: #d32f2f;
+}
+
+.planner-container .planner-day:focus-visible {
+    outline: 2px solid #218C95;
+    outline-offset: 2px;
+}
+
+/* Reset Day button, pinned to the bottom of its day tile */
+.planner-container .planner-day .day-reset-wrapper {
+    display: flex;
+    margin: auto -12px -12px;
+}
+
+/* Edge-to-edge footer of the tile: the wrapper's negative margins cancel the tile
+   padding, and the bottom corners follow the tile's rounded corners. */
+.planner-container .day-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    padding: 7px 8px;
+    white-space: nowrap;
+    font-family: var(--font-family);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #d32f2f;
+    background: transparent;
+    border: none;
+    border-top: 1px solid #d32f2f;
+    border-radius: 0 0 11px 11px;
+    cursor: pointer;
+}
+
+.planner-container .day-reset-btn:hover {
+    background: #FFF3F3;
 }
 
 .planner-container .planner-day.locked {
@@ -258,6 +345,18 @@
     .planner-container .planner-day {
         min-height: 88px;
         padding: 10px;
+    }
+
+    .planner-container .planner-day .day-reset-wrapper {
+        margin: auto -10px -10px;
+    }
+
+    .planner-container .day-reset-btn {
+        padding: 5px 4px;
+    }
+
+    .planner-container .summary-card .focus-stats {
+        gap: 24px;
     }
 
     .planner-container .summary-card {

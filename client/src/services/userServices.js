@@ -175,7 +175,8 @@ const userService = {
     getAllUsers: async (
         page = 1,
         limit = 10,
-        search = ""
+        search = "",
+        filter = "all"
     ) => {
         try {
             const response = await axiosInstance.get(
@@ -184,7 +185,8 @@ const userService = {
                     params: {
                         page,
                         limit,
-                        search
+                        search,
+                        filter
                     }
                 }
             );
