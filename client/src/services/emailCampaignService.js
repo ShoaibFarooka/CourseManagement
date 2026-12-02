@@ -3,10 +3,10 @@ import axiosInstance from "./axiosInstance";
 const BASE_URL = "/api/email-campaign";
 
 const emailCampaignService = {
-    getEmailUsers: async ({ page = 1, limit = 10, search = "", joined = "all", emailStatus = "all" }) => {
+    getEmailUsers: async ({ page = 1, limit = 10, search = "", joined = "all", emailStatus = "all", purchase = "demo" }) => {
         try {
             const response = await axiosInstance.get(`${BASE_URL}/users`, {
-                params: { page, limit, search, joined, emailStatus },
+                params: { page, limit, search, joined, emailStatus, purchase },
             });
             return response.data;
         } catch (error) {
