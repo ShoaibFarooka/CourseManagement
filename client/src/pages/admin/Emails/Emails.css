@@ -135,6 +135,40 @@
     border: 1px solid #f4a300;
 }
 
+/* Status column: Demo / Purchased */
+.emails-page .emails-table .purchase-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid;
+}
+
+.emails-page .emails-table .purchase-badge.demo {
+    color: #218C95;
+    background-color: #218D9521;
+    border-color: #218C95;
+}
+
+.emails-page .emails-table .purchase-badge.active {
+    color: #19a974;
+    background-color: #4DC4CE2B;
+    border-color: #19a974;
+}
+
+.emails-page .emails-table .purchase-badge.expired {
+    color: #f4a300;
+    background-color: #FFFAF2;
+    border-color: #f4a300;
+}
+
+.emails-page .emails-table .purchase-badge.cancelled {
+    color: #d32f2f;
+    background-color: #FFF3F3;
+    border-color: #d32f2f;
+}
+
 /* Send icon in the Action column */
 .emails-page .emails-table .send-icon-btn {
     display: inline-flex;

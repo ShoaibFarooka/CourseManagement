@@ -28,6 +28,17 @@ const EMAIL_STATUS_OPTIONS = [
     { value: "sent-30", label: "Emailed 1+ month ago" },
 ];
 
+const PURCHASE_OPTIONS = [
+    { value: "demo", label: "Not purchased (demo)" },
+    { value: "purchased", label: "Purchased a course" },
+    { value: "active", label: "Purchase: Active" },
+    { value: "expired", label: "Purchase: Expired" },
+    { value: "cancelled", label: "Purchase: Cancelled" },
+    { value: "all", label: "Purchase: All users" },
+];
+
+const STATUS_LABELS = { demo: "Demo", active: "Active", expired: "Expired", cancelled: "Cancelled" };
+
 const formatDate = (date) =>
     new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
@@ -43,6 +54,7 @@ const Emails = () => {
 
     const [joined, setJoined] = useState("all");
     const [emailStatus, setEmailStatus] = useState("all");
+    const [purchase, setPurchase] = useState("demo");
     const [search, setSearch] = useState("");
     const [searchInput, setSearchInput] = useState("");
 
@@ -67,6 +79,7 @@ const Emails = () => {
                 search,
                 joined,
                 emailStatus,
+                purchase,
             });
             setUsers(res.users || []);
             setCurrentPage(res.currentPage || 1);
@@ -81,7 +94,7 @@ const Emails = () => {
 
     useEffect(() => {
         fetchUsers(currentPage);
-    }, [currentPage, search, joined, emailStatus]);
+    }, [currentPage, search, joined, emailStatus, purchase]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -158,7 +171,7 @@ const Emails = () => {
         if (selectAll) {
             return {
                 mode: "filter",
-                filters: { search, joined, emailStatus },
+                filters: { search, joined, emailStatus, purchase },
                 excludeIds: [...excludedIds],
             };
         }
@@ -190,7 +203,7 @@ const Emails = () => {
         <div className="emails-page">
             <h1 className="heading-lg emails-title">Emails</h1>
             <p className="emails-subtitle">
-                Demo users who have not purchased a course yet. Emails are queued and sent in small batches to protect deliverability.
+                Email your users: demo users who haven't purchased yet, users who have, or both. Emails are queued and sent in small batches to protect deliverability.
             </p>
 
             {campaign && (
@@ -210,6 +223,9 @@ const Emails = () => {
             <div className="emails-filters">
                 <select className="global-select" value={joined} onChange={handleFilterChange(setJoined)}>
                     {JOINED_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+                <select className="global-select" value={purchase} onChange={handleFilterChange(setPurchase)}>
+                    {PURCHASE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
                 <select className="global-select" value={emailStatus} onChange={handleFilterChange(setEmailStatus)}>
                     {EMAIL_STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -258,6 +274,7 @@ const Emails = () => {
                             <th>#</th>
                             <th>Name</th>
                             <th>Email</th>
+                            <th>Status</th>
                             <th>Joined</th>
                             <th>Last emailed</th>
                             <th>Sent</th>
@@ -267,7 +284,7 @@ const Emails = () => {
                     <tbody>
                         {users.length === 0 ? (
                             <tr>
-                                <td colSpan="8" className="no-users">No users found</td>
+                                <td colSpan="9" className="no-users">No users found</td>
                             </tr>
                         ) : (
                             users.map((user, index) => (
@@ -283,6 +300,11 @@ const Emails = () => {
                                     <td>{(currentPage - 1) * PAGE_LIMIT + index + 1}</td>
                                     <td>{user.name}</td>
                                     <td className="col-email">{user.email}</td>
+                                    <td>
+                                        <span className={`purchase-badge ${user.paymentStatus}`}>
+                                            {STATUS_LABELS[user.paymentStatus] || "Demo"}
+                                        </span>
+                                    </td>
                                     <td>
                                         <div>{formatDate(user.createdAt)}</div>
                                         <div className="cell-hint">{daysAgoLabel(user.joinedDaysAgo)}</div>

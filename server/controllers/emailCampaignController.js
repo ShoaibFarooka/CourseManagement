@@ -11,9 +11,9 @@ const getUrls = (req) => ({
 
 const GetEmailUsers = async (req, res, next) => {
     try {
-        const { page, limit, search, joined, emailStatus } = req.query;
+        const { page, limit, search, joined, emailStatus, purchase } = req.query;
 
-        const result = await emailCampaignService.getEmailUsers(page, limit, { search, joined, emailStatus });
+        const result = await emailCampaignService.getEmailUsers(page, limit, { search, joined, emailStatus, purchase });
 
         res.status(200).json(result);
     } catch (error) {
