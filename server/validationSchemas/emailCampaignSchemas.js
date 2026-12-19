@@ -9,6 +9,7 @@ const filterFields = {
     search: yup.string().max(100, "search is too long").optional(),
     joined: yup.string().oneOf(JOINED, "joined must be all, 10, 15 or 30").optional(),
     emailStatus: yup.string().oneOf(EMAIL_STATUS, "Invalid email status filter").optional(),
+    purchase: yup.string().oneOf(["demo", "purchased", "active", "expired", "cancelled", "all"], "Invalid purchase filter").optional(),
 };
 
 const emailUsersQuerySchema = yup.object().shape({

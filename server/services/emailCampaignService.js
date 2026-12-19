@@ -15,6 +15,11 @@ const getMaxRecipients = () =>
 
 const JOINED_FILTERS = { all: null, "10": 10, "15": 15, "30": 30 };
 const EMAIL_STATUS_FILTERS = ["all", "never", "recent", "sent-10", "sent-15", "sent-30"];
+// Payment status, same rules as the admin Users table: demo = no payment record;
+// active = a payment that isn't cancelled or expired; expired = non-cancelled payments
+// that have all expired; cancelled = every payment cancelled. "purchased" = any of the
+// last three.
+const PURCHASE_FILTERS = ["demo", "purchased", "active", "expired", "cancelled", "all"];
 const RECENT_DAYS = 10;
 
 const daysAgo = (days) => new Date(Date.now() - days * DAY_MS);
@@ -26,13 +31,15 @@ const normalizeFilters = (filters = {}) => ({
     search: typeof filters.search === "string" ? filters.search.trim() : "",
     joined: Object.hasOwn(JOINED_FILTERS, String(filters.joined)) ? String(filters.joined) : "all",
     emailStatus: EMAIL_STATUS_FILTERS.includes(filters.emailStatus) ? filters.emailStatus : "all",
+    purchase: PURCHASE_FILTERS.includes(filters.purchase) ? filters.purchase : "demo",
 });
 
-// The audience: demo users (no payment record, same rule as the admin Users page),
-// excluding admins and blocked accounts, with their latest sent email and whether an
-// email is already waiting in the queue. Filters narrow it down.
+// The audience: users who aren't admins or blocked, with whether they have purchased,
+// their latest sent email and whether an email is already waiting in the queue.
+// Filters narrow it down; by default only demo users (no payment record, same rule as
+// the admin Users page).
 const buildAudienceStages = (filters, extraMatch = {}) => {
-    const { search, joined, emailStatus } = normalizeFilters(filters);
+    const { search, joined, emailStatus, purchase } = normalizeFilters(filters);
 
     const match = { role: { $ne: "admin" }, isBlocked: { $ne: true }, ...extraMatch };
 
@@ -56,13 +63,51 @@ const buildAudienceStages = (filters, extraMatch = {}) => {
                 let: { userId: "$_id" },
                 pipeline: [
                     { $match: { $expr: { $eq: ["$user", "$$userId"] } } },
-                    { $limit: 1 },
-                    { $project: { _id: 1 } },
+                    { $project: { _id: 0, isCancelled: 1, expiryDate: 1 } },
                 ],
-                as: "anyPayment",
+                as: "payments",
             },
         },
-        { $match: { anyPayment: { $size: 0 } } },
+        {
+            $addFields: {
+                paymentStatus: {
+                    $switch: {
+                        branches: [
+                            { case: { $eq: [{ $size: "$payments" }, 0] }, then: "demo" },
+                            {
+                                // Not cancelled, and no expiry or expiry still ahead.
+                                case: {
+                                    $anyElementTrue: [{
+                                        $map: {
+                                            input: "$payments",
+                                            as: "p",
+                                            in: {
+                                                $and: [
+                                                    { $ne: ["$$p.isCancelled", true] },
+                                                    { $or: [{ $eq: [{ $ifNull: ["$$p.expiryDate", null] }, null] }, { $gt: ["$$p.expiryDate", new Date()] }] },
+                                                ],
+                                            },
+                                        },
+                                    }],
+                                },
+                                then: "active",
+                            },
+                            {
+                                case: { $allElementsTrue: [{ $map: { input: "$payments", as: "p", in: { $eq: ["$$p.isCancelled", true] } } }] },
+                                then: "cancelled",
+                            },
+                        ],
+                        default: "expired",
+                    },
+                },
+            },
+        },
+        { $addFields: { hasPurchased: { $ne: ["$paymentStatus", "demo"] } } },
+        ...(purchase === "all"
+            ? []
+            : purchase === "purchased"
+                ? [{ $match: { hasPurchased: true } }]
+                : [{ $match: { paymentStatus: purchase } }]),
         {
             $lookup: {
                 from: "email_logs",
@@ -96,7 +141,7 @@ const buildAudienceStages = (filters, extraMatch = {}) => {
                 hasPendingEmail: { $gt: [{ $size: "$pendingEmail" }, 0] },
             },
         },
-        { $project: { anyPayment: 0, lastEmail: 0, pendingEmail: 0 } },
+        { $project: { payments: 0, lastEmail: 0, pendingEmail: 0 } },
     ];
 
     if (emailStatus === "never") {
@@ -147,6 +192,8 @@ const getEmailUsers = async (page = 1, limit = 10, filters = {}) => {
                             lastTemplateKey: 1,
                             lastTemplateName: 1,
                             hasPendingEmail: 1,
+                            hasPurchased: 1,
+                            paymentStatus: 1,
                             emailsSent: { $ifNull: [{ $arrayElemAt: ["$sentCount.count", 0] }, 0] },
                         },
                     },
@@ -201,14 +248,14 @@ const previewEmail = async (input, urls, admin) => {
 };
 
 // Who an email goes to. "selected" = the ticked users; "filter" = everyone matching
-// the filters (Select all), minus any the admin unticked. Either way only users in
-// the audience qualify, so a paying or blocked user can't be emailed via the API.
+// the filters (Select all), minus any the admin unticked. Admins and blocked users
+// never qualify, whatever ids are sent.
 const resolveRecipients = async (selection) => {
     const toIds = (ids = []) => [...new Set(ids.map(String))].map(id => new mongoose.Types.ObjectId(id));
 
     let stages;
     if (selection.mode === "selected") {
-        stages = buildAudienceStages({}, { _id: { $in: toIds(selection.userIds) } });
+        stages = buildAudienceStages({ purchase: "all" }, { _id: { $in: toIds(selection.userIds) } });
     } else {
         const excluded = toIds(selection.excludeIds);
         stages = buildAudienceStages(selection.filters, excluded.length ? { _id: { $nin: excluded } } : {});
@@ -232,7 +279,7 @@ const queueCampaign = async (adminId, input, selection, urls) => {
         throw badRequest(
             candidates.length
                 ? "Every selected user already has an email waiting to be sent."
-                : "No eligible users to email. Only demo users who are not blocked can be emailed."
+                : "No eligible users to email. Admins and blocked users can't be emailed."
         );
     }
 
@@ -313,6 +360,7 @@ const getCampaign = async (campaignId) => {
 module.exports = {
     JOINED_FILTERS,
     EMAIL_STATUS_FILTERS,
+    PURCHASE_FILTERS,
     getEmailUsers,
     previewEmail,
     queueCampaign,
